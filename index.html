@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Quiz</title>
+<style>
+/* ── Reset & Variables ───────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:           #f8fafc;
+  --surface:      #ffffff;
+  --border:       #e2e8f0;
+  --muted:        #94a3b8;
+  --text:         #1e293b;
+  --text2:        #475569;
+  --accent:       #3b82f6;
+  --accent-light: #eff6ff;
+  --green:        #16a34a;
+  --green-light:  #f0fdf4;
+  --red:          #dc2626;
+  --red-light:    #fef2f2;
+  --yellow:       #d97706;
+  --yellow-light: #fffbeb;
+  --radius:       10px;
+  --shadow:       0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ── Screens ─────────────────────────────────────────────────── */
+.screen         { display: none; }
+.screen.active  { display: block; }
+
+/* ── Layout ──────────────────────────────────────────────────── */
+.page      { max-width: 660px; margin: 0 auto; padding: 32px 20px; }
+.page-wide { max-width: 700px; margin: 0 auto; padding: 24px 20px; }
+
+/* ── Cards ───────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+/* ── Typography ──────────────────────────────────────────────── */
+h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; }
+h2 {
+  font-size: .72rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); margin-bottom: 14px;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 9px 18px;
+  border: 1px solid transparent; border-radius: 8px;
+  font-size: .875rem; font-weight: 500;
+  cursor: pointer; transition: opacity .15s;
+}
+.btn:disabled          { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.btn:not(:disabled):hover { opacity: .82; }
+.btn-primary  { background: var(--accent); color: #fff; }
+.btn-ghost    { background: transparent; border-color: var(--border); color: var(--text2); }
+.btn-danger   { background: var(--red-light); border-color: #fca5a5; color: var(--red); }
+.btn-row      { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+
+/* ── Home ────────────────────────────────────────────────────── */
+.app-header            { margin-bottom: 28px; }
+.app-header h1         { margin-bottom: 4px; }
+.app-header p          { color: var(--text2); font-size: .9rem; }
+
+textarea {
+  width: 100%; height: 180px;
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px; font-size: .8rem;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  resize: vertical; outline: none; color: var(--text2);
+  transition: border-color .15s;
+}
+textarea:focus { border-color: var(--accent); }
+
+.stats-row {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; margin-bottom: 16px;
+}
+.stat {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 12px; text-align: center;
+}
+.stat-val { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+.stat-lbl { font-size: .68rem; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .04em; }
+
+.info-box {
+  background: var(--accent-light); border: 1px solid #bfdbfe;
+  border-radius: 8px; padding: 12px 16px;
+  font-size: .875rem; color: #1e40af; margin-bottom: 16px;
+}
+.error-box {
+  background: var(--red-light); border: 1px solid #fca5a5;
+  border-radius: 8px; padding: 12px 16px;
+  font-size: .875rem; color: var(--red);
+  margin-top: 10px; display: none; white-space: pre-line;
+}
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+/* ── Quiz Header ─────────────────────────────────────────────── */
+.quiz-topbar {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 10px;
+}
+.quiz-meta    { font-size: .8rem; color: var(--muted); }
+.lesson-chip  {
+  font-size: .7rem; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  background: var(--accent-light); color: var(--accent);
+  max-width: 260px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.progress-track {
+  height: 5px; background: var(--border);
+  border-radius: 3px; margin-bottom: 20px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: var(--accent);
+  border-radius: 3px; transition: width .3s ease;
+}
+.retry-notice {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--yellow-light); border: 1px solid #fde68a;
+  border-radius: 8px; padding: 10px 14px;
+  font-size: .825rem; color: var(--yellow);
+  margin-bottom: 14px; font-weight: 500;
+}
+
+/* ── Question Card ───────────────────────────────────────────── */
+.q-card        { margin-bottom: 12px; }
+.q-badge {
+  display: inline-block; font-size: .68rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em;
+  padding: 2px 8px; border-radius: 4px; margin-bottom: 12px;
+}
+.q-badge-tf    { background: #fef9c3; color: #92400e; }
+.q-badge-mcq   { background: #ede9fe; color: #5b21b6; }
+.q-badge-retry { background: #fee2e2; color: #991b1b; }
+.q-text        { font-size: 1.05rem; font-weight: 500; line-height: 1.65; }
+.q-text code   { font-family: 'SFMono-Regular', Consolas, monospace; font-size: .9em;
+                 background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-weight: 400; }
+.q-code        { background: #f1f5f9; border: 1px solid var(--border); border-radius: 6px;
+                 padding: 10px 14px; font-size: .8rem;
+                 font-family: 'SFMono-Regular', Consolas, monospace;
+                 overflow-x: auto; margin: 10px 0 4px; white-space: pre; }
+
+/* ── Options ─────────────────────────────────────────────────── */
+.options { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 9px; }
+.opt {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 13px 16px; border: 2px solid var(--border);
+  border-radius: 9px; cursor: pointer;
+  transition: border-color .12s, background .12s; user-select: none;
+}
+.opt:not(.disabled):hover  { border-color: var(--accent); background: var(--accent-light); }
+.opt.selected              { border-color: var(--accent); background: var(--accent-light); }
+.opt.is-correct            { border-color: var(--green);  background: var(--green-light); }
+.opt.is-wrong              { border-color: var(--red);    background: var(--red-light); }
+.opt.disabled              { cursor: default; }
+.opt-letter {
+  min-width: 26px; height: 26px; border-radius: 50%;
+  background: var(--border); display: flex; align-items: center;
+  justify-content: center; font-size: .75rem; font-weight: 700;
+  color: var(--muted); flex-shrink: 0; margin-top: 1px;
+}
+.opt.selected   .opt-letter { background: var(--accent); color: #fff; }
+.opt.is-correct .opt-letter { background: var(--green);  color: #fff; }
+.opt.is-wrong   .opt-letter { background: var(--red);    color: #fff; }
+.opt-text { font-size: .925rem; line-height: 1.5; padding-top: 2px; }
+
+/* ── Explanation ─────────────────────────────────────────────── */
+.explain {
+  border-radius: 9px; padding: 16px 18px; margin-bottom: 12px;
+  font-size: .875rem; line-height: 1.7; border: 1px solid; display: none;
+}
+.explain.correct  { background: var(--green-light); border-color: #86efac; color: #14532d; }
+.explain.wrong    { background: var(--red-light);   border-color: #fca5a5; color: #7f1d1d; }
+.explain-title    { font-weight: 700; font-size: .95rem; margin-bottom: 8px; }
+.explain-body     { opacity: .85; white-space: pre-wrap; }
+.explain-trap     {
+  margin-top: 10px; padding: 8px 10px;
+  background: rgba(0,0,0,.05); border-radius: 6px;
+  font-size: .8rem; font-style: italic;
+}
+
+/* ── Quiz Footer ─────────────────────────────────────────────── */
+.quiz-footer {
+  display: flex; justify-content: space-between;
+  align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;
+}
+.session-score { font-size: .8rem; color: var(--muted); }
+.session-score .sc { font-weight: 600; color: var(--green); }
+.session-score .sw { font-weight: 600; color: var(--red); }
+.kbd-hint      { font-size: .72rem; color: var(--muted); margin-top: 6px; }
+
+/* ── Summary ─────────────────────────────────────────────────── */
+.summary-hero  { text-align: center; padding: 4px 0 20px; }
+.summary-pct   { font-size: 3.5rem; font-weight: 800; letter-spacing: -.03em; }
+.summary-sub   { font-size: .9rem; color: var(--muted); margin-top: 4px; }
+.summary-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 16px 0 0; }
+
+.lesson-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+  font-size: .85rem;
+}
+.lesson-row:last-child { border-bottom: none; }
+.lesson-name  { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-bar   { flex: 2; height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.lesson-bar-fill { height: 100%; border-radius: 4px; }
+.lesson-pct   { font-size: .8rem; font-weight: 600; min-width: 34px; text-align: right; }
+
+.weak-item {
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  font-size: .85rem; color: var(--text2);
+}
+.weak-item:last-child { border-bottom: none; }
+.weak-badge {
+  display: inline-block; font-size: .68rem; font-weight: 600;
+  background: var(--red-light); color: var(--red);
+  padding: 1px 6px; border-radius: 4px;
+  margin-right: 6px; white-space: nowrap;
+}
+
+/* ── Copy Prompt ─────────────────────────────────────────────── */
+.copy-confirm {
+  font-size: .8rem; color: var(--green);
+  margin-top: 8px; min-height: 1.2em;
+}
+
+/* ── Utilities ───────────────────────────────────────────────── */
+.hidden { display: none !important; }
+
+@media (max-width: 540px) {
+  .stats-row, .summary-stats { grid-template-columns: repeat(2,1fr); }
+  .quiz-topbar { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .quiz-footer { flex-direction: column; align-items: stretch; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════
+     SCREEN: HOME
+═════════════════════════════════════════════════════════════ -->
+<div id="screen-home" class="screen active">
+<div class="page">
+
+  <div class="app-header">
+    <h1>Study Quiz</h1>
+    <p>Paste your question bank to start a session</p>
+  </div>
+
+  <!-- All-time stats (shown if localStorage has data) -->
+  <div id="home-stats" class="hidden">
+    <div class="stats-row" id="stats-row"></div>
+  </div>
+
+  <!-- Markdown input -->
+  <div class="card">
+    <h2>Load Content</h2>
+    <textarea id="md-input"
+      placeholder="Paste your question bank markdown here…&#10;&#10;Format per question block:&#10;  **Q1 [MCQ]** Question text?&#10;  A) option  B) option  C) option  D) option&#10;  → **B**&#10;  *Explanation.*&#10;&#10;  **Q2 [T/F]** Statement.&#10;  → **True**&#10;  *Explanation.*"></textarea>
+    <div id="parse-error" class="error-box"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="parseAndLoad()">Parse &amp; Load</button>
+      <button id="btn-reload" class="btn btn-ghost hidden" onclick="reloadStored()">Reload Last</button>
+    </div>
+  </div>
+
+  <!-- Session options (shown after successful parse) -->
+  <div id="loaded-panel" class="hidden">
+    <div class="card">
+      <h2>Questions Loaded</h2>
+      <div id="loaded-summary"></div>
+      <div class="divider"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary"  onclick="beginSession('all')">Start Full Session</button>
+        <button class="btn btn-ghost hidden" id="btn-weak" onclick="beginSession('weak')">Focus Weak Areas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset (shown if stats exist) -->
+  <div id="reset-panel" class="hidden">
+    <div class="btn-row">
+      <button class="btn btn-danger" onclick="resetAll()">↺ Reset All Progress</button>
+    </div>
+  </div>
+
+
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     SCREEN: QUIZ
+═════════════════════════════════════════════════════════════ -->
+<div id="screen-quiz" class="screen">
+<div class="page-wide">
+
+  <div class="quiz-topbar">
+    <span class="quiz-meta"  id="q-counter">Question 1 of 20</span>
+    <span class="lesson-chip" id="q-lesson">Lesson 1</span>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="q-progress" style="width:0%"></div>
+  </div>
+
+  <div id="retry-notice" class="retry-notice hidden">
+    ↻ Retry Round — Questions you missed earlier
+  </div>
+
+  <!-- Question -->
+  <div class="card q-card">
+    <span class="q-badge" id="q-badge">MCQ</span>
+    <p class="q-text"  id="q-text"></p>
+    <ul class="options" id="q-options"></ul>
+  </div>
+
+  <!-- Explanation (revealed after submit) -->
+  <div class="explain" id="q-explain">
+    <div class="explain-title" id="q-explain-title"></div>
+    <div class="explain-body"  id="q-explain-body"></div>
+    <div class="explain-trap"  id="q-explain-trap"></div>
+  </div>
+
+  <!-- Copy prompt (shown after answer is submitted) -->
+  <div class="hidden" id="ask-claude-panel">
+    <button class="btn btn-ghost" id="btn-ask-claude" onclick="copyExplainPrompt()"
+      style="font-size:.825rem">
+      Copy prompt for Claude
+    </button>
+    <div class="copy-confirm hidden" id="copy-confirm">Prompt copied — paste it into Claude.</div>
+  </div>
+
+  <!-- Footer -->
+  <div class="quiz-footer">
+    <div>
+      <div class="session-score">
+        <span class="sc" id="score-c">0</span> correct &nbsp;/&nbsp;
+        <span class="sw" id="score-w">0</span> wrong
+      </div>
+      <div class="kbd-hint">Keys: 1–4 select &nbsp;·&nbsp; Enter submit/next</div>
+    </div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn btn-ghost" style="font-size:.8rem;padding:7px 12px" onclick="exitQuiz()">Exit</button>
+      <button class="btn btn-primary"          id="btn-submit" onclick="submitAnswer()" disabled>Submit</button>
+      <button class="btn btn-primary hidden"   id="btn-next"   onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     SCREEN: SUMMARY
+═════════════════════════════════════════════════════════════ -->
+<div id="screen-summary" class="screen">
+<div class="page">
+
+  <div class="card">
+    <div class="summary-hero">
+      <div class="summary-pct" id="sum-pct">--%</div>
+      <div class="summary-sub" id="sum-sub">Session Complete</div>
+    </div>
+    <div class="summary-stats">
+      <div class="stat"><div class="stat-val" id="sum-c" style="color:var(--green)">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat"><div class="stat-val" id="sum-w" style="color:var(--red)">0</div><div class="stat-lbl">Wrong</div></div>
+      <div class="stat"><div class="stat-val" id="sum-t" style="color:var(--accent)">0</div><div class="stat-lbl">Total</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>By Lesson</h2>
+    <div id="sum-lessons"></div>
+  </div>
+
+  <div class="card hidden" id="sum-weak-card">
+    <h2>Weak Areas (wrong &gt; correct, missed ≥ 2×)</h2>
+    <div id="sum-weak-list"></div>
+  </div>
+
+  <div class="btn-row" style="justify-content:center;padding-bottom:8px">
+    <button class="btn btn-primary hidden" id="sum-retry-btn" onclick="retryWrong()">Retry Wrong Answers</button>
+    <button class="btn btn-ghost"          onclick="beginSession('all')">New Full Session</button>
+    <button class="btn btn-ghost"          onclick="goHome()">Home</button>
+  </div>
+
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     JAVASCRIPT
+═════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ── CONSTANTS ─────────────────────────────────────────────────
+const STATS_KEY   = 'studyquiz_stats_v1';
+const CONTENT_KEY = 'studyquiz_content_v1';
+const LETTERS     = ['A', 'B', 'C', 'D'];
+
+const SAMPLE_MD = `# Sample Question Bank
+
+A small sample to demonstrate the question bank format. Paste this into the app to try it out.
+
+---
+
+## Lesson 1: Networking Basics
+
+---
+
+**Q1 [MCQ]** Which layer of the OSI model is responsible for logical addressing and routing?
+
+A) Data Link layer
+B) Transport layer
+C) Network layer
+D) Session layer
+
+→ **C**
+*The Network layer (Layer 3) handles logical (IP) addressing and routing between networks.*
+
+---
+
+**Q2 [T/F]** TCP is a connection-oriented protocol that guarantees delivery.
+
+→ **True**
+*TCP establishes a connection via three-way handshake and uses acknowledgements to guarantee delivery.*
+
+---
+
+**Q3 [MCQ]** What is the default subnet mask for a Class C network?
+
+A) 255.0.0.0
+B) 255.255.0.0
+C) 255.255.255.0
+D) 255.255.255.255
+
+→ **C**
+*Class C networks use /24 = 255.255.255.0, supporting 254 usable host addresses.*
+
+---
+
+**Q4 [T/F]** UDP provides flow control and congestion control.
+
+→ **False**
+*UDP is connectionless and provides no flow or congestion control — that is left to the application layer.*
+
+---
+
+## Lesson 2: Data Structures
+
+---
+
+**Q5 [MCQ]** What is the time complexity of searching for an element in a balanced binary search tree?
+
+A) O(1)
+B) O(log n)
+C) O(n)
+D) O(n log n)
+
+→ **B**
+*A balanced BST halves the search space at each step, giving O(log n) lookup time.*
+
+---
+
+**Q6 [T/F]** A stack follows First-In, First-Out (FIFO) ordering.
+
+→ **False**
+*A stack is LIFO (Last-In, First-Out). A queue is FIFO.*
+
+---
+
+**Q7 [MCQ]** Which data structure would you use to implement a breadth-first search?
+
+A) Stack
+B) Heap
+C) Queue
+D) Linked list
+
+→ **C**
+*BFS explores nodes level by level — a queue's FIFO ordering naturally processes nodes in that order.*
+
+---
+`;
+
+// ══════════════════════════════════════════════════════════════
+// STATE
+// Single source of truth. Never mutate S.questions after parse.
+// ══════════════════════════════════════════════════════════════
+const S = {
+  questions:  [],   // Question[] — parsed, immutable after load
+  stats:      {},   // { [id]: { correct, wrong, streak, lastSeen } }
+
+  // session
+  queue:      [],   // indices into S.questions[] for this round
+  retryQueue: [],   // indices of wrong answers (auto-retry mid-session)
+  pos:        0,    // current position in queue
+  inRetry:    false,// true once mid-session retry round starts
+  noRetry:    false,// true when retryWrong() called from summary (prevents re-queuing)
+  correct:    0,
+  wrong:      0,
+  results:    {},   // { [id]: boolean } — final result per question this session
+
+  // current question display state
+  display:    null, // { opts: string[], correctIdx: number }
+  selected:   null, // selected option index
+  submitted:  false,
+};
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: PARSER
+// Parses question bank markdown into Question objects.
+//
+// Expected format per block (separated by ---):
+//
+//   **Q1 [MCQ]** Question text here?
+//   A) First option
+//   B) Second option
+//   C) Third option
+//   D) Fourth option
+//   → **B**
+//   *One-line explanation in italics.*
+//
+//   **Q4 [T/F]** Statement being tested.
+//   → **True**
+//   *One-line explanation in italics.*
+// ══════════════════════════════════════════════════════════════
+
+/**
+ * parseQuestionBank(md) → Question[]
+ * Parses numbered questions with explicit A/B/C/D options.
+ */
+function parseQuestionBank(md) {
+  const questions = [];
+  const sections  = splitSections(md);
+  let   lesson    = 'General';
+
+  for (const sec of sections) {
+    const lessonMatch = sec.match(/^##\s+(.+)$/m);
+    if (lessonMatch) { lesson = lessonMatch[1].trim(); continue; }
+
+    // Question header: **Q1 [QUIZ] [MCQ]** text  or  **Q4 [T/F]** text
+    const hdrMatch = sec.match(/^\*\*Q\d+[^*]*\[(MCQ|T\/F)\][^*]*\*\*\s*(.+?)$/m);
+    if (!hdrMatch) continue;
+
+    const typeTag    = hdrMatch[1]; // 'MCQ' or 'T/F'
+    // Capture multi-line question text: first line + anything before the A) options
+    const firstLine  = hdrMatch[2].trim();
+    const afterHdr   = sec.slice(sec.indexOf(hdrMatch[0]) + hdrMatch[0].length);
+    const beforeOpts = typeTag === 'MCQ' ? afterHdr.split(/\nA\)\s/)[0].trim() : '';
+    const qText      = beforeOpts ? firstLine + '\n' + beforeOpts : firstLine;
+
+    // Answer: → **B** or → **True** or → **D (E)**
+    const arrMatch = sec.match(/→\s*\*\*([^*]+)\*\*/);
+    if (!arrMatch) continue;
+    const rawAns = arrMatch[1].trim();
+
+    // Explanation: *italic* on the line immediately after the arrow
+    const expMatch = sec.match(/→[^\n]*\n\*([^*\n]+)\*/);
+    const explanation = expMatch ? expMatch[1].trim() : '';
+
+    if (typeTag === 'T/F') {
+      const answer = rawAns.toLowerCase().startsWith('t') ? 'True' : 'False';
+      questions.push({
+        id:          hashStr(qText),
+        type:        'tf',
+        question:    qText,
+        answer,
+        options:     ['True', 'False'],
+        explanation,
+        traps:       [],
+        lesson,
+      });
+    } else {
+      // Parse A) B) C) D) option lines
+      const opts = {};
+      for (const m of sec.matchAll(/^([A-D])\)\s*(.+)$/gm)) {
+        opts[m[1]] = m[2].trim();
+      }
+      // Answer letter is the first A–D char in rawAns (handles "D (E)" → D)
+      const ansLetter = rawAns.match(/^([A-D])/)?.[1];
+      const answer    = ansLetter ? (opts[ansLetter] || rawAns) : rawAns;
+      const options   = ['A', 'B', 'C', 'D'].map(l => opts[l]).filter(Boolean);
+      if (options.length < 2) continue; // malformed block
+
+      questions.push({
+        id:          hashStr(qText),
+        type:        'mcq',
+        question:    qText,
+        answer,
+        options,     // all 4 options; shuffled by buildDisplay
+        explanation,
+        traps:       [],
+        lesson,
+      });
+    }
+  }
+
+  return questions;
+}
+
+/**
+ * splitSections(md) → string[]
+ * Splits on markdown horizontal rules (---).
+ */
+function splitSections(md) {
+  return md.split(/\n---+\n/);
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: STORAGE
+// All localStorage interactions are isolated here.
+// ══════════════════════════════════════════════════════════════
+
+function loadStats() {
+  try { S.stats = JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); }
+  catch { S.stats = {}; }
+}
+
+function saveStats() {
+  localStorage.setItem(STATS_KEY, JSON.stringify(S.stats));
+}
+
+function saveContent(md) {
+  localStorage.setItem(CONTENT_KEY, md);
+}
+
+function loadStoredContent() {
+  return localStorage.getItem(CONTENT_KEY) || '';
+}
+
+/**
+ * recordResult(id, isCorrect)
+ * Updates per-question stats and persists to localStorage.
+ */
+function recordResult(id, isCorrect) {
+  if (!S.stats[id]) S.stats[id] = { correct: 0, wrong: 0, streak: 0 };
+  const s = S.stats[id];
+  if (isCorrect) { s.correct++; s.streak = Math.max(0, s.streak) + 1; }
+  else           { s.wrong++;   s.streak = Math.min(0, s.streak) - 1; }
+  s.lastSeen = Date.now();
+  saveStats();
+}
+
+/**
+ * resetAll()
+ * Clears all stored progress and reloads the page.
+ */
+function resetAll() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  localStorage.removeItem(STATS_KEY);
+  localStorage.removeItem(CONTENT_KEY);
+  location.reload();
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: SESSION
+// Manages session state, queue logic, and answer grading.
+// ══════════════════════════════════════════════════════════════
+
+/**
+ * beginSession(mode)
+ * mode: 'all' | 'weak'
+ * Resets session state and starts the quiz screen.
+ */
+function beginSession(mode) {
+  if (!S.questions.length) { alert('Please load content first.'); return; }
+
+  let indices = S.questions.map((_, i) => i);
+
+  if (mode === 'weak') {
+    const weak = indices.filter(i => {
+      const st = S.stats[S.questions[i].id];
+      return st && st.wrong > 0 && st.wrong >= st.correct;
+    });
+    if (!weak.length) {
+      alert('No weak areas found yet — complete a session first.');
+      return;
+    }
+    indices = weak;
+  }
+
+  resetSession(shuffle(indices));
+  showScreen('screen-quiz');
+  el('retry-notice').classList.add('hidden');
+  loadQuestion();
+}
+
+/**
+ * retryWrong()
+ * Called from the summary screen — restarts with only the questions
+ * that ended up wrong at the end of the previous session.
+ */
+function retryWrong() {
+  const stillWrong = S.questions
+    .map((q, i) => ({ q, i }))
+    .filter(({ q }) => S.results[q.id] === false)
+    .map(({ i }) => i);
+
+  if (!stillWrong.length) return;
+
+  resetSession(shuffle(stillWrong));
+  S.noRetry = true; // prevent another auto-retry loop in this pass
+  el('retry-notice').classList.remove('hidden');
+  showScreen('screen-quiz');
+  loadQuestion();
+}
+
+/**
+ * resetSession(queue)
+ * Internal helper — clears all per-session state.
+ */
+function resetSession(queue) {
+  S.queue      = queue;
+  S.retryQueue = [];
+  S.pos        = 0;
+  S.inRetry    = false;
+  S.noRetry    = false;
+  S.correct    = 0;
+  S.wrong      = 0;
+  S.results    = {};
+  S.selected   = null;
+  S.submitted  = false;
+  S.display    = null;
+}
+
+/**
+ * loadQuestion()
+ * Loads S.queue[S.pos], or transitions to retry/summary if queue is done.
+ */
+function loadQuestion() {
+  if (S.pos >= S.queue.length) {
+    // Main queue exhausted — auto-transition to retry round if needed
+    if (!S.inRetry && !S.noRetry && S.retryQueue.length) {
+      S.inRetry    = true;
+      S.queue      = shuffle([...S.retryQueue]);
+      S.retryQueue = [];
+      S.pos        = 0;
+      el('retry-notice').classList.remove('hidden');
+      loadQuestion();
+      return;
+    }
+    showSummary();
+    return;
+  }
+
+  const q     = S.questions[S.queue[S.pos]];
+  S.selected  = null;
+  S.submitted = false;
+  S.display   = buildDisplay(q);
+  renderQuestion(q);
+}
+
+/**
+ * buildDisplay(q) → { opts, correctIdx }
+ * Creates a fresh shuffled copy of options for this render.
+ */
+function buildDisplay(q) {
+  // T/F: always show True first, False second — no shuffle
+  const opts       = q.type === 'tf' ? ['True', 'False'] : shuffle([...q.options]);
+  let   correctIdx = opts.indexOf(q.answer);
+  // Safety: if answer somehow missing from options, insert it
+  if (correctIdx === -1) { opts[0] = q.answer; correctIdx = 0; }
+  return { opts, correctIdx };
+}
+
+/**
+ * selectOption(idx)
+ * Called when a user clicks/keys an option.
+ */
+function selectOption(idx) {
+  if (S.submitted) return;
+  S.selected = idx;
+  document.querySelectorAll('.opt').forEach((el, i) =>
+    el.classList.toggle('selected', i === idx)
+  );
+  el('btn-submit').disabled = false;
+}
+
+/**
+ * submitAnswer()
+ * Grades the current question, updates state, renders feedback.
+ */
+function submitAnswer() {
+  if (S.selected === null || S.submitted) return;
+  S.submitted = true;
+
+  const qIdx      = S.queue[S.pos];
+  const q         = S.questions[qIdx];
+  const isCorrect = S.selected === S.display.correctIdx;
+
+  // Update counters
+  if (isCorrect) {
+    S.correct++;
+  } else {
+    S.wrong++;
+    // Queue for retry (only in main phase and not a retry-from-summary session)
+    if (!S.inRetry && !S.noRetry && !S.retryQueue.includes(qIdx)) {
+      S.retryQueue.push(qIdx);
+    }
+  }
+
+  // Track result (overwritten if the same question appears in retry)
+  S.results[q.id] = isCorrect;
+  recordResult(q.id, isCorrect);
+
+  // Render option states
+  document.querySelectorAll('.opt').forEach((optEl, i) => {
+    optEl.classList.add('disabled');
+    if (i === S.display.correctIdx) optEl.classList.add('is-correct');
+    if (i === S.selected && !isCorrect) optEl.classList.add('is-wrong');
+  });
+
+  el('score-c').textContent = S.correct;
+  el('score-w').textContent = S.wrong;
+
+  renderExplanation(q, isCorrect);
+
+  el('btn-submit').classList.add('hidden');
+  el('btn-next').classList.remove('hidden');
+}
+
+/**
+ * nextQuestion()
+ * Advances position and loads the next question.
+ */
+function nextQuestion() {
+  S.pos++;
+  el('btn-next').classList.add('hidden');
+  el('btn-submit').classList.remove('hidden');
+  el('btn-submit').disabled = true;
+  loadQuestion();
+}
+
+function exitQuiz() {
+  if (confirm('Exit quiz? Session progress will be lost.')) goHome();
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: RENDER
+// All DOM mutations are isolated here.
+// ══════════════════════════════════════════════════════════════
+
+/**
+ * renderQuestionText(text) → HTML string
+ * Safely converts question text to HTML, rendering fenced code blocks
+ * as <pre> and inline `code` spans.
+ */
+function renderQuestionText(text) {
+  return text.split(/(```[\s\S]*?```)/g).map((part, i) => {
+    if (i % 2 === 1) {
+      // Fenced code block — strip the backtick fences, render as <pre>
+      const code = part.replace(/^```[^\n]*\n?/, '').replace(/\n?```$/, '');
+      return '<pre class="q-code">' + esc(code) + '</pre>';
+    }
+    // Plain text — escape HTML, then linkify inline `code`
+    return esc(part).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }).join('');
+}
+
+/**
+ * renderQuestion(q)
+ * Populates the quiz screen with the current question.
+ */
+function renderQuestion(q) {
+  const total    = S.queue.length;
+  const answered = S.pos;
+  const pct      = total > 0 ? (answered / total) * 100 : 0;
+
+  el('q-counter').textContent   = `Question ${answered + 1} of ${total}`;
+  el('q-progress').style.width  = pct + '%';
+
+  // Lesson chip — shorten for display
+  const shortLesson = q.lesson
+    .replace(/^Lesson\s*\d+:\s*/i, '')
+    .split(/[—&]/)[0].trim();
+  el('q-lesson').textContent = shortLesson.length > 38
+    ? shortLesson.substring(0, 36) + '…'
+    : shortLesson;
+
+  // Type badge
+  const badge = el('q-badge');
+  if (S.inRetry || S.noRetry) {
+    badge.textContent = 'RETRY';
+    badge.className   = 'q-badge q-badge-retry';
+  } else if (q.type === 'tf') {
+    badge.textContent = 'True / False';
+    badge.className   = 'q-badge q-badge-tf';
+  } else {
+    badge.textContent = 'Multiple Choice';
+    badge.className   = 'q-badge q-badge-mcq';
+  }
+
+  el('q-text').innerHTML = renderQuestionText(q.question);
+
+  // Options
+  el('q-options').innerHTML = S.display.opts
+    .map((opt, i) => `
+      <li class="opt" id="opt-${i}" onclick="selectOption(${i})">
+        <span class="opt-letter">${LETTERS[i] || i + 1}</span>
+        <span class="opt-text">${esc(opt)}</span>
+      </li>`)
+    .join('');
+
+  // Reset explanation panel
+  const expEl = el('q-explain');
+  expEl.style.display = 'none';
+  expEl.className     = 'explain';
+
+  el('score-c').textContent = S.correct;
+  el('score-w').textContent = S.wrong;
+}
+
+/**
+ * renderExplanation(q, isCorrect)
+ * Reveals the feedback panel after the user submits.
+ */
+function renderExplanation(q, isCorrect) {
+  const expEl = el('q-explain');
+  expEl.style.display = '';
+  expEl.className     = 'explain ' + (isCorrect ? 'correct' : 'wrong');
+
+  el('q-explain-title').textContent = isCorrect
+    ? '✓ Correct!'
+    : `✗ Incorrect — correct answer: ${q.answer}`;
+
+  el('q-explain-body').textContent = q.explanation || '';
+
+  const trapEl = el('q-explain-trap');
+  if (q.traps && q.traps.length) {
+    trapEl.textContent    = '⚠ Watch out: ' + q.traps[0];
+    trapEl.style.display  = '';
+  } else {
+    trapEl.style.display  = 'none';
+  }
+
+  // Show "Copy prompt" button always — explain wrong answer or clarify correct one
+  const askPanel = el('ask-claude-panel');
+  el('copy-confirm').classList.add('hidden');
+  el('btn-ask-claude').textContent = isCorrect ? 'Explain this to me' : 'Copy prompt for Claude';
+  askPanel.classList.remove('hidden');
+}
+
+/**
+ * renderSummary()
+ * Populates the summary screen after a session ends.
+ */
+function renderSummary() {
+  const total = S.correct + S.wrong;
+  const pct   = total > 0 ? Math.round((S.correct / total) * 100) : 0;
+  const col   = pct >= 70 ? 'var(--green)' : pct >= 45 ? 'var(--yellow)' : 'var(--red)';
+
+  el('sum-pct').textContent  = pct + '%';
+  el('sum-pct').style.color  = col;
+  el('sum-sub').textContent  = `${S.correct} of ${total} correct`;
+  el('sum-c').textContent    = S.correct;
+  el('sum-w').textContent    = S.wrong;
+  el('sum-t').textContent    = total;
+
+  // By-lesson breakdown
+  const lessonMap = {};
+  for (const [qId, result] of Object.entries(S.results)) {
+    const q = S.questions.find(q => q.id === qId);
+    if (!q) continue;
+    if (!lessonMap[q.lesson]) lessonMap[q.lesson] = { c: 0, t: 0 };
+    lessonMap[q.lesson].t++;
+    if (result) lessonMap[q.lesson].c++;
+  }
+
+  el('sum-lessons').innerHTML = Object.entries(lessonMap)
+    .map(([lesson, d]) => {
+      const p     = Math.round((d.c / d.t) * 100);
+      const lCol  = p >= 70 ? 'var(--green)' : p >= 45 ? 'var(--yellow)' : 'var(--red)';
+      const short = lesson.replace(/^Lesson\s*\d+:\s*/i, '').split(/[—&]/)[0].trim();
+      return `
+        <div class="lesson-row">
+          <span class="lesson-name" title="${esc(lesson)}">${esc(short)}</span>
+          <div class="lesson-bar">
+            <div class="lesson-bar-fill" style="width:${p}%;background:${lCol}"></div>
+          </div>
+          <span class="lesson-pct" style="color:${lCol}">${p}%</span>
+        </div>`;
+    }).join('')
+    || '<p style="color:var(--muted);font-size:.875rem">No data yet.</p>';
+
+  // Weak areas (overall: wrong > correct AND wrong >= 2)
+  const weakItems = S.questions
+    .filter(q => {
+      const st = S.stats[q.id];
+      return st && st.wrong >= 2 && st.wrong > st.correct;
+    })
+    .slice(0, 8);
+
+  if (weakItems.length) {
+    el('sum-weak-card').classList.remove('hidden');
+    el('sum-weak-list').innerHTML = weakItems.map(q => {
+      const st = S.stats[q.id];
+      return `<div class="weak-item">
+        <span class="weak-badge">${st.wrong}× wrong</span>${esc(q.question)}
+      </div>`;
+    }).join('');
+  } else {
+    el('sum-weak-card').classList.add('hidden');
+  }
+
+  // Show "Retry Wrong" button only if any questions still wrong this session
+  const stillWrong = S.questions.some(q => S.results[q.id] === false);
+  el('sum-retry-btn').classList.toggle('hidden', !stillWrong);
+}
+
+/**
+ * renderHomeStats()
+ * Shows all-time aggregate stats on the home screen.
+ */
+function renderHomeStats() {
+  const ids = Object.keys(S.stats);
+  if (!ids.length) {
+    el('home-stats').classList.add('hidden');
+    el('reset-panel').classList.add('hidden');
+    return;
+  }
+
+  el('home-stats').classList.remove('hidden');
+  el('reset-panel').classList.remove('hidden');
+
+  const totalC   = ids.reduce((s, id) => s + (S.stats[id].correct || 0), 0);
+  const totalW   = ids.reduce((s, id) => s + (S.stats[id].wrong   || 0), 0);
+  const mastered = ids.filter(id => (S.stats[id].streak || 0) >= 3).length;
+
+  el('stats-row').innerHTML = `
+    <div class="stat">
+      <div class="stat-val">${ids.length}</div>
+      <div class="stat-lbl">Questions Seen</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--green)">${totalC}</div>
+      <div class="stat-lbl">All-time Correct</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--red)">${totalW}</div>
+      <div class="stat-lbl">All-time Wrong</div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: HOME
+// Handles the home screen interactions.
+// ══════════════════════════════════════════════════════════════
+
+/**
+ * initHome()
+ * Called once on page load — restores stats and any saved content.
+ */
+function initHome() {
+  loadStats();
+  const stored = loadStoredContent();
+  if (stored) {
+    el('md-input').value = stored;
+    el('btn-reload').classList.remove('hidden');
+  } else {
+    el('md-input').value = SAMPLE_MD;
+  }
+  renderHomeStats();
+}
+
+/**
+ * parseAndLoad()
+ * Parses the markdown textarea and populates S.questions.
+ */
+function parseAndLoad() {
+  const md = el('md-input').value.trim();
+  if (!md) { showError('Paste your question bank markdown first.'); return; }
+
+  const questions = parseQuestionBank(md);
+
+  if (!questions.length) {
+    showError(
+      'No questions found. Make sure your markdown includes lines like:\n' +
+      '  > QUIZ: T/F "statement" → **True**\n' +
+      '  > QUIZ: MCQ "question?" → **answer**'
+    );
+    return;
+  }
+
+  hideError();
+  S.questions = questions;
+  saveContent(md);
+
+  // Build summary
+  let tfCount = 0, mcqCount = 0;
+  const byLesson = {};
+  for (const q of questions) {
+    q.type === 'tf' ? tfCount++ : mcqCount++;
+    const key = q.lesson.replace(/^Lesson\s*\d+:\s*/i, '').split(/[—&]/)[0].trim();
+    byLesson[key] = (byLesson[key] || 0) + 1;
+  }
+
+  const lessonLines = Object.entries(byLesson)
+    .map(([l, n]) => `<li>${esc(l)}: <strong>${n}</strong></li>`)
+    .join('');
+
+  el('loaded-summary').innerHTML = `
+    <p style="margin-bottom:10px">
+      <strong>${questions.length}</strong> questions loaded —
+      <strong>${tfCount}</strong> True/False,
+      <strong>${mcqCount}</strong> Multiple Choice
+    </p>
+    <ul style="font-size:.85rem;color:var(--text2);padding-left:1.2em;line-height:1.9">
+      ${lessonLines}
+    </ul>`;
+
+  el('loaded-panel').classList.remove('hidden');
+  el('btn-reload').classList.remove('hidden');
+
+  // Show "Focus Weak Areas" only if prior stats exist for these questions
+  const hasWeak = questions.some(q => {
+    const st = S.stats[q.id];
+    return st && st.wrong > 0 && st.wrong >= st.correct;
+  });
+  el('btn-weak').classList.toggle('hidden', !hasWeak);
+}
+
+/**
+ * reloadStored()
+ * Repopulates the textarea from localStorage and re-parses.
+ */
+function reloadStored() {
+  const stored = loadStoredContent();
+  if (!stored) { alert('No stored content found.'); return; }
+  el('md-input').value = stored;
+  parseAndLoad();
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: NAVIGATION
+// Screen transitions and shared nav helpers.
+// ══════════════════════════════════════════════════════════════
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  el(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  showScreen('screen-home');
+  renderHomeStats();
+}
+
+function showSummary() {
+  renderSummary();
+  showScreen('screen-summary');
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: COPY PROMPT
+// Builds a ready-to-paste Claude prompt after any answer is submitted
+// and copies it to the clipboard.
+// ══════════════════════════════════════════════════════════════
+
+/**
+ * copyExplainPrompt()
+ * Builds the explanation prompt for the current question and copies it.
+ */
+function copyExplainPrompt() {
+  const q        = S.questions[S.queue[S.pos]];
+  const myAnswer = S.display.opts[S.selected];
+  const isCorrect = myAnswer === q.answer;
+  const prompt   = buildClaudePrompt(q, myAnswer);
+
+  navigator.clipboard.writeText(prompt).then(() => {
+    el('copy-confirm').classList.remove('hidden');
+    el('btn-ask-claude').textContent = 'Copied!';
+    setTimeout(() => {
+      el('btn-ask-claude').textContent = isCorrect ? 'Explain this to me' : 'Copy prompt for Claude';
+      el('copy-confirm').classList.add('hidden');
+    }, 3000);
+  }).catch(() => {
+    // Fallback for browsers that block clipboard without HTTPS
+    prompt_fallback(prompt);
+  });
+}
+
+/**
+ * prompt_fallback(text)
+ * Shows the prompt in a text area the user can manually copy.
+ */
+function prompt_fallback(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:40vh;z-index:9999;padding:12px;font-size:.8rem;font-family:monospace;border:none;border-bottom:2px solid var(--accent);outline:none;background:#fff;resize:none';
+  ta.title = 'Copy this prompt, then close';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  ta.addEventListener('blur', () => ta.remove());
+}
+
+/**
+ * buildClaudePrompt(q, myAnswer) → string
+ * Constructs the explanation prompt.
+ */
+function buildClaudePrompt(q, myAnswer) {
+  const isCorrect = myAnswer === q.answer;
+  const lines = isCorrect
+    ? [
+        `I got this question correct but want to make sure I understand the concept fully.`,
+        ``,
+        `Question: ${q.question}`,
+        `Answer: ${q.answer}`,
+      ]
+    : [
+        `Based on the content, can you assume why I got this answer wrong and explain it to me?`,
+        ``,
+        `Question: ${q.question}`,
+        `My answer: ${myAnswer}`,
+        `Correct answer: ${q.answer}`,
+      ];
+  if (q.explanation) lines.push(``, `Context from my notes:`, q.explanation);
+  if (q.traps && q.traps.length) lines.push(``, `Common misconception: ${q.traps[0]}`);
+  lines.push(``, isCorrect
+    ? `In 2–3 short paragraphs, explain the key concept and why the correct answer is right. Be direct and concise.`
+    : `In 2–3 short paragraphs, explain why my answer was wrong and help me clearly understand the correct concept. Be direct and concise.`
+  );
+  return lines.join('\n');
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODULE: KEYBOARD SHORTCUTS
+// 1–4 / A–D to select options; Enter to submit or advance.
+// ══════════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.screen.active')?.id !== 'screen-quiz') return;
+
+  if (S.submitted) {
+    if (e.key === 'Enter' || e.key === 'ArrowRight') nextQuestion();
+    return;
+  }
+
+  const map = { '1': 0, '2': 1, '3': 2, '4': 3,
+                'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+  if (map[e.key.toLowerCase()] !== undefined) {
+    selectOption(map[e.key.toLowerCase()]);
+  }
+  if (e.key === 'Enter' && S.selected !== null) submitAnswer();
+});
+
+// ══════════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════════
+const el       = id  => document.getElementById(id);
+const esc      = s   => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const showError  = m => { const e=el('parse-error'); e.textContent=m; e.style.display=''; };
+const hideError  = () => el('parse-error').style.display='none';
+
+function hashStr(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) { h = Math.imul(31, h) + s.charCodeAt(i) | 0; }
+  return 'q' + Math.abs(h).toString(36);
+}
+
+function shuffle(a) {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+initHome();
+</script>
+</body>
+</html>
