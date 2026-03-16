@@ -2,7 +2,7 @@
 
 A zero-dependency, browser-based quiz app for exam prep. No install, no server, no framework.
 
-**[Try it live](https://yongwoon123.github.io/quizpad)** — or clone and open `index.html` directly.
+**[Try it live](https://yongwoon123.github.io/Quizpad/** — or clone and open `index.html` directly.
 
 ---
 
